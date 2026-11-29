@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ვეძებ — ოჯახების გაერთიანების პლატფორმა</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Georgian"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              bg: '#FFFDFB',
+              surface: '#F7F5F2',
+              peach: '#FFF3E8',
+              raspberryLight: '#FFF1F5',
+              orange: '#F26419',
+              orangeHover: '#D9530F',
+              raspberry: '#E11D48',
+              raspberryHover: '#BE123C',
+              ink: '#22252A',
+              muted: '#646A73',
+              border: '#EDE7E1'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans Georgian', sans-serif;
+      background-color: #FFFDFB;
+      color: #22252A;
+    }
+    .chat-bubble-enter {
+      animation: bubblePop 0.24s ease-out forwards;
+    }
+    @keyframes bubblePop {
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .widget-pop-in {
+      animation: widgetExpand 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      transform-origin: bottom right;
+    }
+    @keyframes widgetExpand {
+      0% { opacity: 0; transform: scale(0.93) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E2DBD4;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #CBD5E1;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-peach selection:text-brand-orange">
+
+  <!-- ========================================================= -->
+  <!-- 1. MINIMALIST STICKY HEADER                               -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-brand-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <a href="#top" onclick="backToListings(true); return false;" class="flex items-center gap-2.5 group">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-orange to-brand-raspberry text-white flex items-center justify-center font-extrabold text-lg shadow-sm group-hover:scale-105 transition-transform">
+          ვ
+        </div>
+        <div class="flex flex-col">
+          <span class="font-extrabold text-lg tracking-tight text-brand-ink leading-none">ვეძებ</span>
+          <span class="text-[10px] text-brand-muted font-medium mt-0.5 hidden sm:inline">ოჯახების გაერთიანების პლატფორმა</span>
+        </div>
+      </a>
+
+      <!-- Right Controls: Ad Sample Toggle + Demo Admin Panel -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          id="ad-toggle-btn"
+          onclick="toggleAdPreviewMode()"
+          class="px-3.5 py-2 rounded-full text-xs font-semibold border border-brand-border bg-brand-surface hover:bg-brand-peach text-brand-ink transition-colors flex items-center gap-1.5"
+        >
+          <span id="ad-toggle-dot" class="w-2 h-2 rounded-full bg-brand-muted"></span>
+          <span>ბანერის ნიმუში</span>
+        </button>
+
+        <button
+          onclick="openAdminModal()"
+          class="px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold bg-brand-ink hover:bg-neutral-800 text-white transition-colors flex items-center gap-2 shadow-sm"
+        >
+          <span class="hidden sm:inline">ადმინ-პანელი (დემო)</span>
+          <span class="sm:hidden">ადმინი</span>
+          <span id="pending-badge" class="px-2 py-0.5 rounded-full bg-brand-raspberry text-white text-[11px] font-bold">
+            2
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. MAIN FEED VIEW (TOP BANNER + PILL SEARCH + 2-ROW ADS)  -->
+  <!-- ========================================================= -->
+  <div id="feed-view" class="flex-1 flex flex-col">
+    <section class="pt-5 pb-5 bg-brand-bg border-b border-brand-border/60">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
+
+        <!-- Horizontal Banner Slot #1 (Directly ABOVE the Search Bar) -->
+        <div id="top-ad-slot"></div>
+
+        <!-- One-Line Pill Search Bar -->
+        <div class="bg-white rounded-3xl sm:rounded-full p-2 border border-brand-border shadow-[0_6px_24px_rgba(34,37,42,0.04)] flex flex-col md:flex-row items-stretch md:items-center gap-2">
+          <!-- Keyword Input -->
+          <div class="flex-1 flex items-center gap-2.5 px-3.5 py-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-brand-orange shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input
+              type="text"
+              id="search-keyword"
+              oninput="applyFilters()"
+              placeholder="ძიება სახელით, სამშობიაროთი, წლით ან ისტორიით..."
+              class="w-full bg-transparent text-sm text-brand-ink placeholder:text-brand-muted outline-none"
+            />
+          </div>
+
+          <div class="hidden md:block w-px h-7 bg-brand-border"></div>
+
+          <!-- Region Select -->
+          <div class="px-3 py-1.5 md:py-0">
+            <select
+              id="filter-region"
+              onchange="applyFilters()"
+              aria-label="რეგიონი"
+              class="w-full md:w-48 bg-brand-surface md:bg-transparent px-3 py-2 md:px-2 md:py-1.5 rounded-2xl text-xs sm:text-sm font-medium text-brand-ink outline-none cursor-pointer"
+            >
+              <option value="ALL">ყველა რეგიონი</option>
+              <option value="თბილისი">თბილისი</option>
+              <option value="იმერეთი">იმერეთი</option>
+              <option value="აჭარა">აჭარა</option>
+              <option value="კახეთი">კახეთი</option>
+              <option value="სამეგრელო-ზემო სვანეთი">სამეგრელო-ზემო სვანეთი</option>
+              <option value="ქვემო ქართლი">ქვემო ქართლი</option>
+              <option value="შიდა ქართლი">შიდა ქართლი</option>
+              <option value="გურია">გურია</option>
+              <option value="სამცხე-ჯავახეთი">სამცხე-ჯავახეთი</option>
+              <option value="მცხეთა-მთიანეთი">მცხეთა-მთიანეთი</option>
+              <option value="რაჭა-ლეჩხუმი">რაჭა-ლეჩხუმი</option>
+              <option value="აფხაზეთი">აფხაზეთი</option>
+            </select>
+          </div>
+
+          <div class="hidden md:block w-px h-7 bg-brand-border"></div>
+
+          <!-- Birth Decade Select -->
+          <div class="px-3 py-1.5 md:py-0">
+            <select
+              id="filter-decade"
+              onchange="applyFilters()"
+              aria-label="დაბადების პერიოდი"
+              class="w-full md:w-40 bg-brand-surface md:bg-transparent px-3 py-2 md:px-2 md:py-1.5 rounded-2xl text-xs sm:text-sm font-medium text-brand-ink outline-none cursor-pointer"
+            >
+              <option value="ALL">ყველა წელი</option>
+              <option value="1970">1970-იანები</option>
+              <option value="1980">1980-იანები</option>
+              <option value="1990">1990-იანები</option>
+              <option value="2000">2000-იანები +</option>
+            </select>
+          </div>
+
+          <!-- Clear Filters Button -->
+          <button
+            onclick="resetAllFilters()"
+            class="px-5 py-2.5 rounded-full bg-brand-peach hover:bg-brand-orange text-brand-orange hover:text-white text-xs sm:text-sm font-semibold transition-colors shrink-0"
+          >
+            გასუფთავება
+          </button>
+        </div>
+
+        <!-- Quick Status Category Pills + Counter -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div id="status-pills" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+            <button
+              data-status="ALL"
+              onclick="setStatusFilter('ALL')"
+              class="status-pill px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap bg-brand-orange text-white shadow-sm"
+            >
+              ყველა განაცხადი
+            </button>
+            <button
+              data-status="ეძებს ბიოლოგიურ მშობელს"
+              onclick="setStatusFilter('ეძებს ბიოლოგიურ მშობელს')"
+              class="status-pill px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap bg-white border border-brand-border text-brand-ink hover:border-brand-raspberry hover:text-brand-raspberry"
+            >
+              ეძებს მშობელს
+            </button>
+            <button
+              data-status="ეძებს გაშვილებულ შვილს"
+              onclick="setStatusFilter('ეძებს გაშვილებულ შვილს')"
+              class="status-pill px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap bg-white border border-brand-border text-brand-ink hover:border-brand-orange hover:text-brand-orange"
+            >
+              ეძებს შვილს
+            </button>
+            <button
+              data-status="ეძებს დედმამიშვილს"
+              onclick="setStatusFilter('ეძებს დედმამიშვილს')"
+              class="status-pill px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap bg-white border border-brand-border text-brand-ink hover:border-brand-raspberry hover:text-brand-raspberry"
+            >
+              ეძებს დედმამიშვილს
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-3 text-xs text-brand-muted">
+            <span>ნაჩვენებია <strong id="filtered-count" class="text-brand-ink">12</strong> განაცხადი</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Full-Width 3-Column Feed with Horizontal Banners after every 2 rows (6 cards) -->
+    <main id="announcements-section" class="py-6 sm:py-8 bg-brand-bg pb-28 flex-1">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div id="feed-chunks-container" class="space-y-8">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Empty Filter State -->
+        <div id="empty-state" class="hidden bg-white rounded-3xl border border-brand-border p-10 text-center space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-brand-peach text-brand-orange mx-auto flex items-center justify-center font-bold text-lg">?</div>
+          <h3 class="text-base font-bold text-brand-ink">მითითებული ფილტრებით განაცხადი ვერ მოიძებნა</h3>
+          <p class="text-xs sm:text-sm text-brand-muted max-w-md mx-auto">სცადეთ სხვა საკვანძო სიტყვა, რეგიონი ან გაასუფთავეთ არჩეული ფილტრები.</p>
+          <button onclick="resetAllFilters()" class="px-5 py-2 rounded-full bg-brand-orange text-white text-xs sm:text-sm font-semibold hover:bg-brand-orangeHover transition-colors">
+            ყველა განაცხადის ჩვენება
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 3. FULL-PAGE CASE DETAIL VIEW (DEDICATED SCREEN)          -->
+  <!-- ========================================================= -->
+  <section id="case-detail-page" class="hidden py-6 sm:py-8 bg-brand-bg pb-28 flex-1">
+    <div id="case-detail-container" class="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+      <!-- Populated dynamically when clicking any card -->
+    </div>
+  </section>
+
+  <!-- Photo Lightbox Modal for Full-Screen Zoom -->
+  <div id="photo-lightbox" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeLightbox()">
+    <div class="relative max-w-4xl w-full flex flex-col items-center">
+      <button onclick="closeLightbox()" class="self-end mb-3 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg transition-colors">
+        ✕
+      </button>
+      <img id="lightbox-img" src="" alt="გადიდებული ფოტო" class="max-h-[80vh] w-auto max-w-full rounded-2xl shadow-2xl object-contain bg-black/40" />
+      <p id="lightbox-caption" class="text-white/85 text-xs sm:text-sm mt-3"></p>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 4. DOCKED INLINE BOTTOM-RIGHT CHATBOT WIDGET & LAUNCHER   -->
+  <!-- ========================================================= -->
+  <button
+    id="chatbot-launcher-btn"
+    onclick="openChatbot()"
+    class="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-40 flex items-center gap-3 px-6 py-3.5 rounded-full bg-gradient-to-r from-brand-orange via-[#EB4232] to-brand-raspberry hover:opacity-95 text-white font-bold shadow-[0_10px_28px_rgba(225,29,72,0.32)] transition-all hover:scale-[1.02] active:scale-[0.98]"
+    aria-label="განცხადების დამატება"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+    </svg>
+    <span class="text-sm sm:text-base tracking-wide">განცხადების დამატება</span>
+  </button>
+
+  <!-- Docked Bottom-Right Chat Assistant Window -->
+  <div
+    id="chatbot-widget"
+    class="fixed bottom-3 right-3 left-3 sm:left-auto sm:bottom-6 sm:right-6 z-50 hidden sm:w-[400px] h-[78vh] max-h-[600px] bg-white rounded-3xl border border-brand-border shadow-[0_20px_50px_rgba(34,37,42,0.18)] flex flex-col overflow-hidden widget-pop-in"
+    role="dialog"
+    aria-label="ვეძებ ასისტენტი"
+  >
+    <!-- Chat Header -->
+    <div class="px-4 py-3.5 bg-gradient-to-r from-brand-peach/70 via-white to-brand-raspberryLight/60 border-b border-brand-border flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-brand-orange to-brand-raspberry text-white flex items-center justify-center font-bold text-sm shadow-sm">
+          ვ
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h3 class="font-bold text-sm text-brand-ink leading-tight">ვეძებ ასისტენტი</h3>
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          </div>
+          <p class="text-[11px] text-brand-muted">განცხადების შედგენა ნაბიჯ-ნაბიჯ</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="resetChat()" class="px-2.5 py-1 rounded-xl text-[11px] font-medium text-brand-muted hover:text-brand-ink hover:bg-brand-surface transition-colors" title="დიალოგის თავიდან დაწყება">
+          თავიდან
+        </button>
+        <button onclick="closeChatbot()" class="w-8 h-8 rounded-full hover:bg-brand-surface text-brand-muted hover:text-brand-ink flex items-center justify-center transition-colors" aria-label="ჩაკეცვა" title="ჩაკეცვა">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Thin Progress Bar -->
+    <div class="w-full bg-brand-surface h-1.5 shrink-0">
+      <div id="chat-progress" class="bg-gradient-to-r from-brand-orange to-brand-raspberry h-1.5 transition-all duration-300" style="width: 12%"></div>
+    </div>
+
+    <!-- Messages Feed -->
+    <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-brand-bg">
+      <!-- Messages injected dynamically -->
+    </div>
+
+    <!-- Quick Replies Area -->
+    <div id="chat-quick-actions" class="px-3.5 py-2.5 bg-white border-t border-brand-border flex flex-wrap gap-1.5 shrink-0 empty:hidden max-h-28 overflow-y-auto">
+      <!-- Quick reply pills injected dynamically -->
+    </div>
+
+    <!-- Chat Input Bar -->
+    <div id="chat-input-area" class="p-3 bg-white border-t border-brand-border shrink-0">
+      <form onsubmit="handleChatTextSubmit(event)" class="flex items-center gap-1.5">
+        <input type="file" id="chat-photo-input" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event)" />
+
+        <!-- Multi-Photo Upload Button -->
+        <button type="button" onclick="document.getElementById('chat-photo-input').click()" title="ფოტოების ატვირთვა (შეგიძლიათ აირჩიოთ რამდენიმე)" class="p-2.5 rounded-2xl bg-brand-surface hover:bg-brand-peach text-brand-muted hover:text-brand-orange border border-brand-border transition-colors shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+          </svg>
+        </button>
+
+        <!-- Voice-to-Text Helper Button -->
+        <button type="button" id="voice-helper-btn" onclick="simulateVoiceInput()" title="ხმოვანი შეტყობინების ჩაწერა" class="p-2.5 rounded-2xl bg-brand-surface hover:bg-brand-raspberryLight text-brand-muted hover:text-brand-raspberry border border-brand-border transition-colors shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </button>
+
+        <input
+          type="text"
+          id="chat-text-input"
+          placeholder="დაწერეთ პასუხი აქ..."
+          autocomplete="off"
+          class="flex-1 min-w-0 px-3.5 py-2 rounded-2xl bg-brand-surface border border-brand-border focus:bg-white focus:border-brand-orange outline-none text-xs sm:text-sm text-brand-ink"
+        />
+
+        <button type="submit" class="p-2.5 rounded-2xl bg-gradient-to-r from-brand-orange to-brand-raspberry hover:opacity-95 text-white transition-opacity shrink-0" aria-label="გაგზავნა">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 5. DEMO PRE-MODERATION ADMIN PANEL MODAL                  -->
+  <!-- ========================================================= -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closeAdminModal()">
+    <div class="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-brand-border my-auto max-h-[90vh] flex flex-col">
+      <!-- Admin Header -->
+      <div class="px-6 py-4 bg-brand-surface border-b border-brand-border flex items-center justify-between shrink-0">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-brand-peach text-brand-orange text-[11px] font-bold mb-1">პრემოდერაციის სისტემა</span>
+          <h2 class="text-lg font-bold text-brand-ink">ადმინ-პანელი — მოლოდინის რეჟიმში მყოფი განაცხადები</h2>
+        </div>
+        <button onclick="closeAdminModal()" class="w-9 h-9 rounded-full bg-white border border-brand-border text-brand-ink flex items-center justify-center hover:bg-brand-peach transition-colors">
+          ✕
+        </button>
+      </div>
+
+      <!-- Pending Queue List -->
+      <div id="admin-pending-list" class="p-6 space-y-4 overflow-y-auto flex-1 bg-brand-bg">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 6. TOAST NOTIFICATION BANNER                              -->
+  <!-- ========================================================= -->
+  <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-full bg-brand-ink text-white text-xs sm:text-sm font-medium shadow-xl transition-all">
+    <!-- Message injected dynamically -->
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 7. JAVASCRIPT APPLICATION LOGIC                           -->
+  <!-- ========================================================= -->
+  <script>
+    // =========================================================================
+    // 1. PORTRAIT & ARCHIVE SVG PLACEHOLDER GENERATOR
+    // =========================================================================
+    function getPortraitSVG(gender, accentColor = '#F26419', bgColor = '#FFF3E8', label = 'არქივის ფოტო • ვეძებ') {
+      const isMale = gender === 'მამრობითი';
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260">
+          <rect width="400" height="260" fill="${bgColor}"/>
+          <circle cx="200" cy="105" r="44" fill="${accentColor}" fill-opacity="0.22"/>
+          <circle cx="200" cy="102" r="34" fill="${accentColor}" fill-opacity="0.85"/>
+          <path d="${isMale
+            ? 'M125 235 C125 182, 275 182, 275 235 Z'
+            : 'M118 235 C122 178, 278 178, 282 235 Z'}" fill="${accentColor}" fill-opacity="0.75"/>
+          <text x="200" y="248" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#646A73" font-weight="600">
+            ${label}
+          </text>
+        </svg>
+      `.trim();
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function getDocumentSVG(accentColor = '#E11D48', bgColor = '#FFF1F5', label = 'სამშობიაროს ჩანაწერი / არქივი') {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260">
+          <rect width="400" height="260" fill="${bgColor}"/>
+          <rect x="130" y="34" width="140" height="184" rx="14" fill="#FFFFFF" stroke="${accentColor}" stroke-opacity="0.35" stroke-width="2"/>
+          <line x1="154" y1="68" x2="246" y2="68" stroke="${accentColor}" stroke-width="3" stroke-linecap="round"/>
+          <line x1="154" y1="92" x2="232" y2="92" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="154" y1="112" x2="240" y2="112" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="154" y1="132" x2="218" y2="132" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="226" cy="176" r="18" fill="${accentColor}" fill-opacity="0.16" stroke="${accentColor}" stroke-width="1.5"/>
+          <text x="200" y="246" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#646A73" font-weight="600">
+            ${label}
+          </text>
+        </svg>
+      `.trim();
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    // =========================================================================
+    // 2. INITIAL STATE & 12 REALISTIC GEORGIAN CASES (4 FULL ROWS)
+    // =========================================================================
+    let activeStatusFilter = 'ALL';
+    let adPreviewMode = false;
+    let activeCaseId = null;
+    let activeGalleryIndex = 0;
+
+    let publishedListings = [
+      {
+        id: 'VZ-1042',
+        status: 'ეძებს ბიოლოგიურ მშობელს',
+        badgeText: 'ეძებს ბიოლოგიურ დედას',
+        birthYear: 1993,
+        birthDateFull: '14 ოქტომბერი, 1993 წ.',
+        decade: '1990',
+        region: 'თბილისი',
+        city: 'თბილისი',
+        hospital: 'მე-2 სამშობიარო სახლი',
+        gender: 'მდედრობითი',
+        publishedAt: '12 ნოემბერი, 2026',
+        title: 'დავიბადე 1993 წლის ოქტომბერში, თბილისის მე-2 სამშობიაროში',
+        story: 'გამზრდელმა მშობლებმა სიმართლე რამდენიმე წლის წინ მითხრეს. ვიცი, რომ დავიბადე 1993 წლის 14 ოქტომბერს, წონით 3.200 კგ. სამშობიაროდან გამოყვანისას მითხრეს, რომ ბიოლოგიური დედა ახალგაზრდა სტუდენტი იყო. არავის განვსჯი, უბრალოდ მინდა ვიცოდე ჩემი ფესვები და თუ მყავს და-ძმა.',
+        photos: [
+          getPortraitSVG('მდედრობითი', '#E11D48', '#FFF1F5', 'ახლანდელი ფოტო • ვეძებ'),
+          getPortraitSVG('მდედრობითი', '#F26419', '#FFF3E8', 'ბავშვობის ფოტო (1995 წ.)'),
+          getDocumentSVG('#E11D48', '#FFF1F5', 'დაბადების ამონაწერის ასლი')
+        ]
+      },
+      {
+        id: 'VZ-1048',
+        status: 'ეძებს გაშვილებულ შვილს',
+        badgeText: 'ეძებს გაშვილებულ შვილს',
+        birthYear: 1989,
+        birthDateFull: '22 მაისი, 1989 წ.',
+        decade: '1980',
+        region: 'იმერეთი',
+        city: 'ქუთაისი',
+        hospital: 'ქუთაისის ცენტრალური სამშობიარო',
+        gender: 'მამრობითი',
+        publishedAt: '15 ნოემბერი, 2026',
+        title: 'ვეძებ 1989 წლის მაისში ქუთაისში დაბადებულ ბიჭს',
+        story: '1989 წლის 22 მაისს ვიმშობიარე ქუთაისის სამშობიაროში. მითხრეს, რომ ბავშვი მძიმედ იყო და მესამე დღეს გარდაიცვალა, თუმცა ცხედარი არ მაჩვენეს და არც საბუთი მოუციათ. გული ყოველთვის მიგრძნობდა, რომ ჩემი შვილი ცოცხალია. მარცხენა მხარზე ჰქონდა პატარა ხალი.',
+        photos: [
+          getPortraitSVG('მამრობითი', '#F26419', '#FFF3E8', 'ბიოლოგიური დედის ფოტო'),
+          getDocumentSVG('#F26419', '#FFF3E8', 'სამშობიაროს ცნობა • 1989')
+        ]
+      },
+      {
+        id: 'VZ-1053',
+        status: 'ეძებს დედმამიშვილს',
+        badgeText: 'ეძებს ტყუპისცალ დას',
+        birthYear: 1996,
+        birthDateFull: 'ივლისი, 1996 წ.',
+        decade: '1990',
+        region: 'აჭარა',
+        city: 'ბათუმი',
+        hospital: 'ბათუმის სამშობიარო სახლი',
+        gender: 'მდედრობითი',
+        publishedAt: '18 ნოემბერი, 2026',
+        title: 'ვეძებ ტყუპისცალ დას, რომელიც 1996 წელს ბათუმში დაიბადა',
+        story: 'დედაჩემმა 1996 წლის ზაფხულში ტყუპი გოგონები გააჩინა ბათუმში. ერთი მე ვარ, მეორეზე კი ექიმებმა უთხრეს, რომ ვერ გადარჩა. წლების შემდეგ არქივში აღმოვაჩინეთ ჩანაწერი, რომ ორივე ბავშვი ჯანმრთელი გამოიწერა. მთელი ცხოვრება ვგრძნობ, რომ ჩემი მეორე ნახევარი სადღაც არის.',
+        photos: [
+          getPortraitSVG('მდედრობითი', '#E11D48', '#FFF1F5', 'ტყუპისცალი დის ფოტო'),
+          getPortraitSVG('მდედრობითი', '#F26419', '#FFF3E8', 'საოჯახო არქივი • 1999 წ.')
+        ]
+      },
+      {
+        id: 'VZ-1059',
+        status: 'ეძებს გაშვილებულ შვილს',
+        badgeText: 'ეძებს გაშვილებულ შვილს',
+        birthYear: 1992,
+        birthDateFull: '19 ივლისი, 1992 წ.',
+        decade: '1990',
+        region: 'კახეთი',
+        city: 'თელავი',
+        hospital: 'თელავის სამშობიარო სახლი',
+        gender: 'მდედრობითი',
+        publishedAt: '20 ნოემბერი, 2026',
+        title: 'ვეძებ 1992 წლის ივლისში თელავში დაბადებულ გოგონას',
+        story: '1992 წლის 19 ივლისს თელავის სამშობიაროში შემეძინა გოგონა. სამშობიაროდან გამოსვლის შემდეგ მითხრეს, რომ ბავშვი ვერ გადარჩა. წლების შემდეგ გავიგე, რომ იმ პერიოდში თელავიდან ბავშვები თბილისის ოჯახებში გააშვილეს.',
+        photos: [
+          getPortraitSVG('მდედრობითი', '#F26419', '#FFF3E8', 'დედის ფოტო • ვეძებ'),
+          getDocumentSVG('#F26419', '#FFF3E8', 'თელავის სამშობიაროს ამონაწერი')
+        ]
+      },
+      {
+        id: 'VZ-1064',
+        status: 'ეძებს გაშვილებულ შვილს',
+        badgeText: 'ეძებს გაშვილებულ შვილს',
+        birthYear: 1998,
+        birthDateFull: '9 თებერვალი, 1998 წ.',
+        decade: '1990',
+        region: 'სამეგრელო-ზემო სვანეთი',
+        city: 'ზუგდიდი',
+        hospital: 'ზუგდიდის სამშობიარო სახლი',
+        gender: 'მდედრობითი',
+        publishedAt: '22 ნოემბერი, 2026',
+        title: 'ვეძებ 1998 წლის თებერვალში ზუგდიდში დაბადებულ გოგონას',
+        story: '1998 წლის 9 თებერვალს შემეძინა გოგონა. იმ პერიოდში ძალიან მძიმე ოჯახური მდგომარეობა გვქონდა, მოტყუებით მომაწერინეს ხელი საბუთზე და ბავშვი თბილისში წაიყვანეს. არც ერთი დღე არ გასულა შენზე ფიქრის გარეშე, შვილო.',
+        photos: [
+          getPortraitSVG('მდედრობითი', '#F26419', '#FFF3E8', 'ოჯახის ფოტო • ზუგდიდი'),
+          getDocumentSVG('#F26419', '#FFF3E8', 'არქივის ჩანაწერი • 1998')
+        ]
+      },
+      {
+        id: 'VZ-1071',
+        status: 'ეძებს ბიოლოგიურ მშობელს',
+        badgeText: 'ეძებს ბიოლოგიურ მშობელს',
+        birthYear: 1984,
+        birthDateFull: '18 დეკემბერი, 1984 წ.',
+        decade: '1980',
+        region: 'ქვემო ქართლი',
+        city: 'რუსთავი',
+        hospital: 'რუსთავის სამშობიარო',
+        gender: 'მამრობითი',
+        publishedAt: '24 ნოემბერი, 2026',
+        title: 'დაბადებული 1984 წლის დეკემბერში, რუსთავში',
+        story: 'ჩემი დაბადების მოწმობაში მითითებულია 1984 წლის 18 დეკემბერი. გავიზარდე მოსიყვარულე ოჯახში, მაგრამ ორივე მშობელი გარდამეცვალა. მინდა ვიპოვო ბიოლოგიური მშობლები ან ნათესავები. მაქვს გაკეთებული დნმ ტესტიც.',
+        photos: [
+          getPortraitSVG('მამრობითი', '#E11D48', '#FFF1F5', 'ახლანდელი ფოტო • ვეძებ'),
+          getPortraitSVG('მამრობითი', '#F26419', '#FFF3E8', 'ბავშვობის არქივი • 1986')
+        ]
+      },
+      {
+        id: 'VZ-1075',
+        status: 'ეძებს დედმამიშვილს',
+        badgeText: 'ეძებს ძმას',
+        birthYear: 1978,
+        birthDateFull: 'გაზაფხული, 1978 წ.',
+        decade: '1970',
+        region: 'შიდა ქართლი',
+        city: 'გორი',
+        hospital: 'გორის სამშობიარო სახლი',
+        gender: 'მამრობითი',
+        publishedAt: '25 ნოემბერი, 2026',
+        title: 'ვეძებ ძმას, რომელიც 1978 წელს გორში დაიბადა',
+        story: 'ოჯახში გადმოცემით ვიცით, რომ 1978 წლის გაზაფხულზე გორის სამშობიაროში დაბადებული ჩემი უფროსი ძმა გააშვილეს. დედაჩემი მთელი ცხოვრება ეძებდა. ძალიან გვინდა მისი პოვნა და გაცნობა.',
+        photos: [
+          getPortraitSVG('მამრობითი', '#E11D48', '#FFF1F5', 'საოჯახო ფოტო • გორი'),
+          getDocumentSVG('#E11D48', '#FFF1F5', 'საარქივო ამონაწერი')
+        ]
+      },
+      {
+        id: 'VZ-1080',
+        status: 'ეძებს ბიოლოგიურ მშობელს',
+        badgeText: 'ეძებს ბიოლოგიურ მშობელს',
+        birthYear: 2001,
+        birthDateFull: '25 იანვარი, 2001 წ.',
+        decade: '2000',
+        region: 'თბილისი',
+        city: 'თბილისი',
+        hospital: 'პირველი სამშობიარო',
+        gender: 'მდედრობითი',
+        publishedAt: '26 ნოემბერი, 2026',
+        title: 'დაბადებული 2001 წლის იანვარში, თბილისში',
+        story: 'დაბადების მოწმობაში მიწერია 2001 წლის 25 იანვარი. გავიგე, რომ აყვანილი ვარ თბილისის პირველი სამშობიაროდან. ვეძებ ბიოლოგიურ დედას ან ნათესავებს, რომ გავიგო ჩემი წარმომავლობა.',
+        photos: [
+          getPortraitSVG('მდედრობითი', '#E11D48', '#FFF1F5', 'პორტრეტი • ვეძებ'),
+          getDocumentSVG('#E11D48', '#FFF1F5', 'დაბადების ცნობა • 2001')
+        ]
+      },
+      {
+        id: 'VZ-1082',
+        status: 'ეძებს გაშვილებულ შვილს',
+        badgeText: 'ეძებს გაშვილებულ შვილს',
+        birthYear: 1990,
+        birthDateFull: '4 აგვისტო, 1990 წ.',
+        decade: '1990',
+        region: 'გურია',
+        city: 'ოზურგეთი',
+        hospital: 'ოზურგეთის სამშობიარო',
+        gender: 'მამრობითი',
+        publishedAt: '26 ნოემბერი, 2026',
+        title: 'ვეძებ 1990 წლის აგვისტოში ოზურგეთში დაბადებულ ბიჭს',
+        story: '1990 წლის 4 აგვისტოს ოზურგეთში შემეძინა სრულიად ჯანმრთელი ვაჟი, 3.600 კგ. მეორე დღეს მითხრეს, რომ ბავშვი შეუძლოდ გახდა და გარდაიცვალა. არქივში აღმოჩნდა, რომ ბავშვი სხვა გვარზე გაიწერა.',
+        photos: [
+          getPortraitSVG('მამრობითი', '#F26419', '#FFF3E8', 'ოჯახის არქივი • ოზურგეთი'),
+          getPortraitSVG('მამრობითი', '#E11D48', '#FFF1F5', 'დედის ახალგაზრდობის ფოტო')
+        ]
+      },
+      {
+        id: 'VZ-1086',
+        status: 'ეძებს ბიოლოგიურ მშობელს',
+        badgeText: 'ეძებს ბიოლოგიურ დედას',
+        birthYear: 1987,
+        birthDateFull: '11 ნოემბერი, 1987 წ.',
+        decade: '1980',
+        region: 'აფხაზეთი',
+        city: 'სოხუმი',
+        hospital: 'სოხუმის სამშობიარო სახლი',
+        gender: 'მამრობითი',
+        publishedAt: '27 ნოემბერი, 2026',
+        title: 'დავიბადე 1987 წლის ნოემბერში, სოხუმში',
+        story: 'დაბადებული ვარ სოხუმში, 1987 წლის 11 ნოემბერს. ომამდე ოჯახთან ერთად გადმოვედით თბილისში. ცოტა ხნის წინ გავიგე, რომ სამშობიაროდან ვარ აყვანილი. ვეძებ ბიოლოგიურ მშობლებს ან ნათესავებს.',
+        photos: [
+          getPortraitSVG('მამრობითი', '#E11D48', '#FFF1F5', 'ახლანდელი ფოტო • ვეძებ'),
+          getDocumentSVG('#E11D48', '#FFF1F5', 'სოხუმის არქივის ცნობა')
+        ]
+      },
+      {
+        id: 'VZ-1089',
+        status: 'ეძებს დედმამიშვილს',
+        badgeText: 'ეძებს უფროს დას',
+        birthYear: 1994,
+        birthDateFull: '3 მარტი, 1994 წ.',
+        decade: '1990',
+        region: 'სამცხე-ჯავახეთი',
+        city: 'ახალციხე',
+        hospital: 'ახალციხის სამშობიარო',
+        gender: 'მდედრობითი',
+        publishedAt: '28 ნოემბერი, 2026',
+        title: 'ვეძებ დას, რომელიც 1994 წლის მარტში ახალციხეში დაიბადა',
+        story: '1994 წლის 3 მარტს ახალციხეში დაბადებული ჩემი და სამშობიაროდან გააშვილეს. გვაქვს ზუსტი თარიღი და ექიმის გვარი. მთელი ოჯახი მოუთმენლად ველოდებით მასთან შეხვედრას.',
+        photos: [
+          getPortraitSVG('მდედრობითი', '#E11D48', '#FFF1F5', 'უმცროსი დის ფოტო'),
+          getDocumentSVG('#E11D48', '#FFF1F5', 'ახალციხის არქივი • 1994')
+        ]
+      },
+      {
+        id: 'VZ-1091',
+        status: 'ეძებს გაშვილებულ შვილს',
+        badgeText: 'ეძებს გაშვილებულ შვილს',
+        birthYear: 1997,
+        birthDateFull: '16 სექტემბერი, 1997 წ.',
+        decade: '1990',
+        region: 'იმერეთი',
+        city: 'ზესტაფონი',
+        hospital: 'ზესტაფონის სამშობიარო სახლი',
+        gender: 'მდედრობითი',
+        publishedAt: '29 ნოემბერი, 2026',
+        title: 'ვეძებ 1997 წლის სექტემბერში ზესტაფონში დაბადებულ გოგონას',
+        story: '1997 წლის 16 სექტემბერს შემეძინა გოგონა. სამშობიაროში მომატყუეს, თითქოს ბავშვი დაიღუპა. დღეს უკვე ზუსტად ვიცი, რომ ჩემი შვილი ცოცხალია და სხვა ოჯახში გაიზარდა.',
+        photos: [
+          getPortraitSVG('მდედრობითი', '#F26419', '#FFF3E8', 'დედის ფოტო • ზესტაფონი'),
+          getDocumentSVG('#F26419', '#FFF3E8', 'სამედიცინო ჩანაწერი • 1997')
+        ]
+      }
+    ];
+
+    let pendingListings = [
+      {
+        id: 'VZ-1092',
+        status: 'ეძებს ბიოლოგიურ მშობელს',
+        badgeText: 'ეძებს ბიოლოგიურ დედას',
+        birthYear: 1995,
+        birthDateFull: '12 აპრილი, 1995 წ.',
+        decade: '1990',
+        region: 'თბილისი',
+        city: 'თბილისი',
+        hospital: 'მე-4 სამშობიარო',
+        gender: 'მდედრობითი',
+        publishedAt: '29 ნოემბერი, 2026',
+        title: 'დავიბადე 1995 წლის აპრილში, თბილისის მე-4 სამშობიაროში',
+        story: 'ვეძებ ბიოლოგიურ დედას. დაბადების თარიღი საბუთებში მიწერია 1995 წლის 12 აპრილი. ვიცი, რომ დედაჩემს ერქვა ნინო ან ნანა.',
+        photos: [
+          getPortraitSVG('მდედრობითი', '#E11D48', '#FFF1F5', 'ახლანდელი ფოტო'),
+          getDocumentSVG('#E11D48', '#FFF1F5', 'დაბადების მოწმობა')
+        ],
+        contactPrivate: 'მარიამი • 599 12 34 56'
+      },
+      {
+        id: 'VZ-1093',
+        status: 'ეძებს გაშვილებულ შვილს',
+        badgeText: 'ეძებს გაშვილებულ შვილს',
+        birthYear: 1991,
+        birthDateFull: 'ნოემბერი, 1991 წ.',
+        decade: '1990',
+        region: 'იმერეთი',
+        city: 'ქუთაისი',
+        hospital: 'ქუთაისის მე-2 სამშობიარო',
+        gender: 'მამრობითი',
+        publishedAt: '29 ნოემბერი, 2026',
+        title: 'ვეძებ 1991 წლის ნოემბერში ქუთაისში დაბადებულ ვაჟს',
+        story: '1991 წლის ნოემბერში ვიმშობიარე ქუთაისში. მითხრეს, რომ ბავშვი თბილისში გადაიყვანეს რეანიმაციაში და იქ დაიღუპა. ვეძებ ჩემს შვილს.',
+        photos: [
+          getPortraitSVG('მამრობითი', '#F26419', '#FFF3E8', 'ოჯახის ფოტო')
+        ],
+        contactPrivate: 'ქეთევანი • 577 98 76 54'
+      }
+    ];
+
+    // =========================================================================
+    // 3. HORIZONTAL ADVERTISING / PARTNER BANNER SLOTS RENDERER
+    // =========================================================================
+    function toggleAdPreviewMode() {
+      adPreviewMode = !adPreviewMode;
+      const dot = document.getElementById('ad-toggle-dot');
+      const btn = document.getElementById('ad-toggle-btn');
+      if (adPreviewMode) {
+        dot.classList.remove('bg-brand-muted');
+        dot.classList.add('bg-brand-raspberry');
+        btn.classList.add('border-brand-raspberry', 'bg-brand-raspberryLight', 'text-brand-raspberry');
+        showToast('ჩართულია ჰორიზონტალური პარტნიორი ბანერების ნიმუში');
+      } else {
+        dot.classList.remove('bg-brand-raspberry');
+        dot.classList.add('bg-brand-muted');
+        btn.classList.remove('border-brand-raspberry', 'bg-brand-raspberryLight', 'text-brand-raspberry');
+        showToast('ჩართულია სუფთა სარეკლამო ზონების რეჟიმი');
+      }
+      renderTopAdSlot();
+      applyFilters();
+    }
+
+    function getHorizontalBannerHTML(slotNumber) {
+      if (!adPreviewMode) {
+        return `
+          <div class="w-full h-[90px] rounded-2xl border border-dashed border-brand-border bg-white/90 flex flex-col sm:flex-row items-center justify-between px-5 py-3 gap-2">
+            <div class="flex items-center gap-3">
+              <span class="px-2.5 py-1 rounded-lg bg-brand-surface text-[11px] font-bold text-brand-muted">728 × 90 / 970 × 90</span>
+              <span class="text-xs sm:text-sm font-medium text-brand-muted">ჰორიზონტალური სარეკლამო ბანერის ადგილი #${slotNumber}</span>
+            </div>
+            <span class="text-[11px] text-brand-muted/80">თავისუფალი სარეკლამო ზოლი</span>
+          </div>
+        `;
+      }
+
+      const partnerCampaigns = [
+        {
+          tag: 'პარტნიორი • #1',
+          badge: 'DNA',
+          gradient: 'from-brand-peach via-white to-brand-raspberryLight',
+          border: 'border-brand-border',
+          iconBg: 'bg-brand-raspberry text-white',
+          title: 'გენეტიკური და დნმ ტესტირების ცენტრი — სპეციალური შეთავაზება „ვეძებ“-ის ბენეფიციარებისთვის',
+          desc: 'საერთაშორისო ბაზებთან თავსებადი დნმ ტესტები ბიოლოგიური მშობლებისა და დედმამიშვილების მოსაძებნად.',
+          btnClass: 'bg-brand-raspberry hover:bg-brand-raspberryHover text-white',
+          btnText: 'დეტალურად'
+        },
+        {
+          tag: 'სოციალური კამპანია • #2',
+          badge: '❤',
+          gradient: 'from-brand-orange to-brand-raspberry text-white',
+          border: 'border-transparent',
+          iconBg: 'bg-white/20 text-white',
+          title: 'გააზიარე განაცხადი — ერთმა გაზიარებამ შეიძლება ოჯახი გააერთიანოს',
+          desc: 'თითოეული საქმის გავრცელება სოციალურ ქსელში ზრდის ბიოლოგიური ნათესავების პოვნის შანსს.',
+          btnClass: 'bg-white text-brand-raspberry hover:bg-brand-peach',
+          btnText: 'განაცხადის დამატება',
+          isDark: true
+        },
+        {
+          tag: 'პარტნიორი • #3',
+          badge: '⚖',
+          gradient: 'from-brand-raspberryLight via-white to-brand-peach',
+          border: 'border-brand-border',
+          iconBg: 'bg-brand-orange text-white',
+          title: 'სამართლებრივი დახმარებისა და არქივის კვლევის ფონდი',
+          desc: 'უფასო იურიდიული კონსულტაცია სამშობიაროებისა და სამოქალაქო რეესტრის ჩანაწერების მოსაძიებლად.',
+          btnClass: 'bg-brand-orange hover:bg-brand-orangeHover text-white',
+          btnText: 'კონსულტაცია'
+        }
+      ];
+
+      const ad = partnerCampaigns[(slotNumber - 1) % partnerCampaigns.length];
+      if (ad.isDark) {
+        return `
+          <div class="w-full min-h-[90px] rounded-2xl bg-gradient-to-r ${ad.gradient} px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-2xl ${ad.iconBg} flex items-center justify-center font-extrabold text-base shrink-0">
+                ${ad.badge}
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[10px] uppercase tracking-wider font-bold bg-white/20 px-2 py-0.5 rounded-full">${ad.tag}</span>
+                  <h4 class="text-sm font-bold">${ad.title}</h4>
+                </div>
+                <p class="text-xs text-white/90 mt-0.5">${ad.desc}</p>
+              </div>
+            </div>
+            <button onclick="openChatbot()" class="px-4 py-2 rounded-full ${ad.btnClass} text-xs font-bold shrink-0 transition-colors">
+              ${ad.btnText}
+            </button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="w-full min-h-[90px] rounded-2xl bg-gradient-to-r ${ad.gradient} border ${ad.border} px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-2xl ${ad.iconBg} flex items-center justify-center font-extrabold text-sm shrink-0">
+              ${ad.badge}
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] uppercase tracking-wider font-bold text-brand-raspberry bg-white px-2 py-0.5 rounded-full border border-rose-200">${ad.tag}</span>
+                <h4 class="text-sm font-bold text-brand-ink">${ad.title}</h4>
+              </div>
+              <p class="text-xs text-brand-muted mt-0.5">${ad.desc}</p>
+            </div>
+          </div>
+          <button onclick="showToast('პარტნიორის სარეკლამო ბანერის დემო ბმული')" class="px-4 py-2 rounded-full ${ad.btnClass} text-xs font-semibold shrink-0 transition-colors">
+            ${ad.btnText}
+          </button>
+        </div>
+      `;
+    }
+
+    function renderTopAdSlot() {
+      const topSlot = document.getElementById('top-ad-slot');
+      if (topSlot) {
+        topSlot.innerHTML = getHorizontalBannerHTML(1);
+      }
+    }
+
+    // =========================================================================
+    // 4. LISTINGS RENDERING & FILTERING LOGIC (2-ROW CHUNKED BANNERS)
+    // =========================================================================
+    function getBadgeStyle(status) {
+      if (status === 'ეძებს ბიოლოგიურ მშობელს' || status === 'ეძებს დედმამიშვილს') {
+        return 'bg-brand-raspberry text-white';
+      }
+      return 'bg-brand-orange text-white';
+    }
+
+    function setStatusFilter(status) {
+      activeStatusFilter = status;
+      if (activeCaseId) {
+        backToListings(false);
+      }
+      document.querySelectorAll('.status-pill').forEach(btn => {
+        const isMatch = btn.getAttribute('data-status') === status;
+        if (isMatch) {
+          btn.className = 'status-pill px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap bg-brand-orange text-white shadow-sm';
+        } else {
+          btn.className = 'status-pill px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap bg-white border border-brand-border text-brand-ink hover:border-brand-raspberry hover:text-brand-raspberry';
+        }
+      });
+      applyFilters();
+    }
+
+    function resetAllFilters() {
+      if (activeCaseId) {
+        backToListings(false);
+      }
+      document.getElementById('search-keyword').value = '';
+      document.getElementById('filter-region').value = 'ALL';
+      document.getElementById('filter-decade').value = 'ALL';
+      setStatusFilter('ALL');
+    }
+
+    function applyFilters() {
+      const keyword = document.getElementById('search-keyword').value.trim().toLowerCase();
+      const region = document.getElementById('filter-region').value;
+      const decade = document.getElementById('filter-decade').value;
+
+      const filtered = publishedListings.filter(item => {
+        const matchStatus = activeStatusFilter === 'ALL' || item.status === activeStatusFilter;
+        const matchRegion = region === 'ALL' || item.region === region;
+        const matchDecade = decade === 'ALL' || item.decade === decade;
+
+        const searchableText = [
+          item.id,
+          item.title,
+          item.story,
+          item.region,
+          item.city,
+          item.hospital,
+          item.birthYear,
+          item.birthDateFull,
+          item.status
+        ].join(' ').toLowerCase();
+
+        const matchKeyword = !keyword || searchableText.includes(keyword);
+        return matchStatus && matchRegion && matchDecade && matchKeyword;
+      });
+
+      document.getElementById('filtered-count').textContent = filtered.length;
+
+      const chunksContainer = document.getElementById('feed-chunks-container');
+      const emptyState = document.getElementById('empty-state');
+
+      if (filtered.length === 0) {
+        chunksContainer.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      // Group cards into chunks of 6 (2 rows of 3 cards) and insert a horizontal ad banner after every 2 rows
+      const cardsPerChunk = 6;
+      const chunksHTML = [];
+      let bannerIndex = 2; // #1 is directly above the search bar
+
+      for (let i = 0; i < filtered.length; i += cardsPerChunk) {
+        const chunkItems = filtered.slice(i, i + cardsPerChunk);
+        chunksHTML.push(`
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            ${chunkItems.map(createCardHTML).join('')}
+          </div>
+        `);
+
+        if (chunkItems.length === cardsPerChunk) {
+          chunksHTML.push(`
+            <div class="w-full">
+              ${getHorizontalBannerHTML(bannerIndex)}
+            </div>
+          `);
+          bannerIndex++;
+        }
+      }
+
+      chunksContainer.innerHTML = chunksHTML.join('');
+    }
+
+    function createCardHTML(item) {
+      const badgeClass = getBadgeStyle(item.status);
+      const isRaspberryCard = item.status === 'ეძებს ბიოლოგიურ მშობელს' || item.status === 'ეძებს დედმამიშვილს';
+      const placeholderBg = isRaspberryCard ? '#FFF1F5' : '#FFF3E8';
+      const placeholderAccent = isRaspberryCard ? '#E11D48' : '#F26419';
+      const photosList = (item.photos && item.photos.length) ? item.photos : [getPortraitSVG(item.gender, placeholderAccent, placeholderBg)];
+      const coverPhoto = photosList[0];
+      const extraPhotoBadge = photosList.length > 1
+        ? `<span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-xl bg-brand-ink/80 backdrop-blur-xs text-white text-[11px] font-semibold shadow-sm flex items-center gap-1">
+            📷 ${photosList.length} ფოტო
+           </span>`
+        : '';
+
+      return `
+        <article class="bg-white rounded-3xl overflow-hidden border border-brand-border hover:border-rose-200 hover:shadow-[0_6px_24px_rgba(225,29,72,0.06)] transition-all flex flex-col">
+          <!-- Clickable Card Photo -> Opens Full-Page Case Detail View -->
+          <div onclick="openFullCasePage('${item.id}', false)" class="relative h-44 ${isRaspberryCard ? 'bg-brand-raspberryLight' : 'bg-brand-peach'} overflow-hidden cursor-pointer group">
+            <img
+              src="${coverPhoto}"
+              alt="${item.title}"
+              onerror="this.src='${getPortraitSVG(item.gender, placeholderAccent, placeholderBg)}'"
+              class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+            />
+            <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full ${badgeClass} text-xs font-semibold shadow-sm">
+              ${item.badgeText || item.status}
+            </span>
+            ${extraPhotoBadge}
+            <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-xl bg-white/95 text-brand-ink text-xs font-bold shadow-sm">
+              #${item.id}
+            </span>
+          </div>
+
+          <!-- Card Content & Structured Data Fields -->
+          <div class="p-5 flex-1 flex flex-col">
+            <h3 onclick="openFullCasePage('${item.id}', false)" class="text-base font-bold text-brand-ink hover:text-brand-raspberry transition-colors leading-snug mb-3 cursor-pointer">
+              ${item.title}
+            </h3>
+
+            <!-- Structured Case Metadata Fields Grid -->
+            <div class="grid grid-cols-2 gap-2 p-3 rounded-2xl bg-brand-surface/90 border border-brand-border text-xs mb-3.5">
+              <div>
+                <span class="block text-[10px] text-brand-muted">დაბადების თარიღი</span>
+                <span class="font-semibold text-brand-ink">${item.birthDateFull || item.birthYear + ' წ.'}</span>
+              </div>
+              <div>
+                <span class="block text-[10px] text-brand-muted">რეგიონი / ქალაქი</span>
+                <span class="font-semibold text-brand-ink">${item.region} (${item.city})</span>
+              </div>
+              <div>
+                <span class="block text-[10px] text-brand-muted">სამშობიარო / ადგილი</span>
+                <span class="font-medium text-brand-ink line-clamp-1" title="${item.hospital}">${item.hospital}</span>
+              </div>
+              <div>
+                <span class="block text-[10px] text-brand-muted">სქესი</span>
+                <span class="font-semibold text-brand-ink">${item.gender}</span>
+              </div>
+            </div>
+
+            <p class="text-sm text-brand-muted line-clamp-2 leading-relaxed mb-4 flex-1">
+              ${item.story}
+            </p>
+
+            <!-- Dual Action Footer ('სრულად ნახვა' + 'დაკავშირება') -->
+            <div class="pt-3.5 border-t border-brand-border flex items-center gap-2">
+              <button
+                onclick="openFullCasePage('${item.id}', false)"
+                class="flex-1 py-2.5 px-3 rounded-2xl bg-brand-surface hover:bg-brand-border/60 text-brand-ink text-xs font-semibold transition-colors text-center"
+              >
+                სრულად ნახვა
+              </button>
+              <button
+                onclick="openFullCasePage('${item.id}', true)"
+                class="flex-1 py-2.5 px-3 rounded-2xl ${isRaspberryCard ? 'bg-brand-raspberryLight hover:bg-brand-raspberry text-brand-raspberry hover:text-white' : 'bg-brand-peach hover:bg-brand-orange text-brand-orange hover:text-white'} text-xs font-semibold transition-colors text-center"
+              >
+                დაკავშირება
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    // =========================================================================
+    // 5. FULL-PAGE CASE DETAIL VIEW, MULTI-PHOTO GALLERY & SAFE CONTACT
+    // =========================================================================
+    function openFullCasePage(id, focusContact = false) {
+      const item = publishedListings.find(x => x.id === id);
+      if (!item) return;
+
+      activeCaseId = id;
+      activeGalleryIndex = 0;
+
+      try {
+        history.replaceState(null, '', '#case-' + id);
+      } catch (e) {}
+
+      document.getElementById('feed-view').classList.add('hidden');
+      const detailPage = document.getElementById('case-detail-page');
+      detailPage.classList.remove('hidden');
+
+      renderFullCaseContent(item);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (focusContact) {
+        setTimeout(() => {
+          const contactBox = document.getElementById('fullpage-contact-box');
+          const nameInput = document.getElementById('fullpage-contact-name');
+          if (contactBox) contactBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (nameInput) nameInput.focus();
+        }, 180);
+      }
+    }
+
+    function backToListings(updateHash = true) {
+      activeCaseId = null;
+      document.getElementById('case-detail-page').classList.add('hidden');
+      document.getElementById('feed-view').classList.remove('hidden');
+      if (updateHash) {
+        try {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        } catch (e) {}
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectGalleryPhoto(index) {
+      const item = publishedListings.find(x => x.id === activeCaseId);
+      if (!item || !item.photos || !item.photos[index]) return;
+      activeGalleryIndex = index;
+
+      const mainImg = document.getElementById('gallery-main-photo');
+      const counterEl = document.getElementById('gallery-photo-counter');
+      if (mainImg) mainImg.src = item.photos[index];
+      if (counterEl) counterEl.textContent = `ფოტო ${index + 1} / ${item.photos.length}`;
+
+      document.querySelectorAll('.gallery-thumb-btn').forEach((btn, idx) => {
+        if (idx === index) {
+          btn.className = 'gallery-thumb-btn relative w-20 h-16 sm:w-24 sm:h-20 rounded-2xl overflow-hidden border-2 border-brand-orange ring-2 ring-brand-orange/25 shrink-0 transition-all';
+        } else {
+          btn.className = 'gallery-thumb-btn relative w-20 h-16 sm:w-24 sm:h-20 rounded-2xl overflow-hidden border border-brand-border opacity-70 hover:opacity-100 shrink-0 transition-all';
+        }
+      });
+    }
+
+    function stepGalleryPhoto(delta) {
+      const item = publishedListings.find(x => x.id === activeCaseId);
+      if (!item || !item.photos || item.photos.length <= 1) return;
+      const nextIndex = (activeGalleryIndex + delta + item.photos.length) % item.photos.length;
+      selectGalleryPhoto(nextIndex);
+    }
+
+    function openLightbox() {
+      const item = publishedListings.find(x => x.id === activeCaseId);
+      if (!item || !item.photos || !item.photos[activeGalleryIndex]) return;
+      document.getElementById('lightbox-img').src = item.photos[activeGalleryIndex];
+      document.getElementById('lightbox-caption').textContent = `${item.title} • ფოტო ${activeGalleryIndex + 1} / ${item.photos.length}`;
+      document.getElementById('photo-lightbox').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('photo-lightbox').classList.add('hidden');
+    }
+
+    function copyCaseLink(id) {
+      const shareUrl = `${window.location.origin}${window.location.pathname}#case-${id}`;
+      const tempInput = document.createElement('input');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`საქმის #${id} ბმული დაკოპირდა!`);
+      } catch (e) {
+        showToast(`ბმული: #case-${id}`);
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function renderFullCaseContent(item) {
+      const badgeClass = getBadgeStyle(item.status);
+      const isRaspberryCard = item.status === 'ეძებს ბიოლოგიურ მშობელს' || item.status === 'ეძებს დედმამიშვილს';
+      const photos = (item.photos && item.photos.length) ? item.photos : [getPortraitSVG(item.gender)];
+
+      const relatedCases = publishedListings
+        .filter(other => other.id !== item.id && (other.region === item.region || other.decade === item.decade))
+        .slice(0, 3);
+
+      const container = document.getElementById('case-detail-container');
+      container.innerHTML = `
+        <!-- Top Breadcrumb & Share Action Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-3xl border border-brand-border px-4 sm:px-6 py-3.5 shadow-2xs">
+          <button
+            onclick="backToListings()"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-surface hover:bg-brand-peach text-brand-ink hover:text-brand-orange text-xs sm:text-sm font-semibold transition-colors"
+          >
+            <span>←</span>
+            <span>უკან განაცხადებზე</span>
+          </button>
+
+          <div class="flex items-center gap-2.5">
+            <span class="text-xs text-brand-muted hidden sm:inline">საქმის ID: <strong class="text-brand-ink">#${item.id}</strong></span>
+            <button
+              onclick="copyCaseLink('${item.id}')"
+              class="px-4 py-2 rounded-full bg-brand-raspberryLight hover:bg-brand-raspberry text-brand-raspberry hover:text-white text-xs font-semibold transition-colors flex items-center gap-1.5"
+            >
+              <span>🔗</span>
+              <span>ბმულის კოპირება</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Two-Column Full Case Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- Left Column (7 cols): Interactive Photo Gallery + Full Story -->
+          <div class="lg:col-span-7 space-y-6">
+            <!-- Photo Gallery Card -->
+            <div class="bg-white rounded-3xl border border-brand-border overflow-hidden shadow-2xs">
+              <div class="relative h-72 sm:h-96 ${isRaspberryCard ? 'bg-brand-raspberryLight' : 'bg-brand-peach'} flex items-center justify-center group">
+                <img
+                  id="gallery-main-photo"
+                  src="${photos[0]}"
+                  alt="${item.title}"
+                  onclick="openLightbox()"
+                  class="w-full h-full object-contain sm:object-cover cursor-zoom-in"
+                />
+
+                <span class="absolute top-4 left-4 px-3.5 py-1.5 rounded-full ${badgeClass} text-xs font-semibold shadow-sm">
+                  ${item.badgeText || item.status}
+                </span>
+
+                <button
+                  onclick="openLightbox()"
+                  class="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-brand-ink text-xs font-semibold shadow-sm transition-colors"
+                >
+                  🔍 გადიდება
+                </button>
+
+                ${photos.length > 1 ? `
+                  <button
+                    onclick="stepGalleryPhoto(-1)"
+                    aria-label="წინა ფოტო"
+                    class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-brand-ink font-bold shadow-md flex items-center justify-center transition-transform hover:scale-105"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    onclick="stepGalleryPhoto(1)"
+                    aria-label="შემდეგი ფოტო"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-brand-ink font-bold shadow-md flex items-center justify-center transition-transform hover:scale-105"
+                  >
+                    ›
+                  </button>
+                ` : ''}
+
+                <span id="gallery-photo-counter" class="absolute bottom-3.5 right-4 px-3 py-1 rounded-full bg-brand-ink/80 text-white text-xs font-semibold">
+                  ფოტო 1 / ${photos.length}
+                </span>
+              </div>
+
+              <!-- Multi-Photo Thumbnail Strip -->
+              ${photos.length > 1 ? `
+                <div class="p-4 bg-brand-surface/70 border-t border-brand-border flex items-center gap-2.5 overflow-x-auto">
+                  ${photos.map((photoUrl, idx) => `
+                    <button
+                      type="button"
+                      onclick="selectGalleryPhoto(${idx})"
+                      class="gallery-thumb-btn relative w-20 h-16 sm:w-24 sm:h-20 rounded-2xl overflow-hidden ${idx === 0 ? 'border-2 border-brand-orange ring-2 ring-brand-orange/25' : 'border border-brand-border opacity-70 hover:opacity-100'} shrink-0 transition-all"
+                    >
+                      <img src="${photoUrl}" alt="ფოტო ${idx + 1}" class="w-full h-full object-cover" />
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Full Story & Details Card -->
+            <div class="bg-white rounded-3xl border border-brand-border p-6 sm:p-8 space-y-5 shadow-2xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-brand-muted">
+                <span>საქმის ნომერი: <strong class="text-brand-ink">#${item.id}</strong></span>
+                <span>გამოქვეყნების თარიღი: <strong class="text-brand-ink">${item.publishedAt || '29 ნოემბერი, 2026'}</strong></span>
+              </div>
+
+              <h1 class="text-xl sm:text-2xl font-extrabold text-brand-ink leading-snug">
+                ${item.title}
+              </h1>
+
+              <div class="pt-2 border-t border-brand-border">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-brand-muted mb-3">სრული ისტორია და გარემოებები</h2>
+                <p class="text-sm sm:text-base text-brand-ink/90 leading-relaxed whitespace-pre-line">
+                  ${item.story}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column (5 cols): Structured Case Passport + Safe Contact Form -->
+          <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-20">
+            <!-- Structured Case Passport -->
+            <div class="bg-white rounded-3xl border border-brand-border p-6 space-y-4 shadow-2xs">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-brand-ink">განაცხადის მონაცემები</h2>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
+                  ✓ გადამოწმებულია
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-brand-surface border border-brand-border text-xs sm:text-sm">
+                <div>
+                  <span class="block text-[11px] text-brand-muted">სტატუსი</span>
+                  <span class="font-bold ${isRaspberryCard ? 'text-brand-raspberry' : 'text-brand-orange'}">${item.status}</span>
+                </div>
+                <div>
+                  <span class="block text-[11px] text-brand-muted">დაბადების თარიღი</span>
+                  <span class="font-semibold text-brand-ink">${item.birthDateFull || item.birthYear + ' წ.'}</span>
+                </div>
+                <div>
+                  <span class="block text-[11px] text-brand-muted">რეგიონი</span>
+                  <span class="font-semibold text-brand-ink">${item.region}</span>
+                </div>
+                <div>
+                  <span class="block text-[11px] text-brand-muted">ქალაქი / რაიონი</span>
+                  <span class="font-semibold text-brand-ink">${item.city}</span>
+                </div>
+                <div class="sm:col-span-2">
+                  <span class="block text-[11px] text-brand-muted">სამშობიარო სახლი / დაწესებულება</span>
+                  <span class="font-semibold text-brand-ink">${item.hospital}</span>
+                </div>
+                <div>
+                  <span class="block text-[11px] text-brand-muted">სქესი</span>
+                  <span class="font-semibold text-brand-ink">${item.gender}</span>
+                </div>
+                <div>
+                  <span class="block text-[11px] text-brand-muted">ატვირთული ფოტოები</span>
+                  <span class="font-semibold text-brand-ink">${photos.length} ფოტო</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Built-In Safe Contact & Tip Submission Panel -->
+            <div id="fullpage-contact-box" class="bg-white rounded-3xl border border-brand-border p-6 space-y-4 shadow-2xs">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-brand-peach text-brand-orange text-[11px] font-bold mb-1">
+                  დაცული კავშირი
+                </span>
+                <h3 class="text-base font-bold text-brand-ink">ფლობთ ინფორმაციას ამ საქმეზე?</h3>
+                <p class="text-xs text-brand-muted mt-1 leading-relaxed">
+                  კონფიდენციალურობის დასაცავად პირადი ნომრები საჯაროდ არ ქვეყნდება. თქვენი შეტყობინება პირდაპირ გაეგზავნება ორგანიზაცია „ვეძებ“-ის ადმინისტრატორს საქმის ნომრით <strong>#${item.id}</strong>.
+                </p>
+              </div>
+
+              <form onsubmit="handleSafeContactSubmit(event, '${item.id}')" class="space-y-3">
+                <input
+                  id="fullpage-contact-name"
+                  type="text"
+                  required
+                  placeholder="თქვენი სახელი და გვარი"
+                  class="w-full px-4 py-2.5 rounded-2xl bg-brand-surface border border-brand-border text-sm outline-none focus:bg-white focus:border-brand-raspberry"
+                />
+                <input
+                  type="tel"
+                  required
+                  placeholder="ტელეფონის ნომერი"
+                  class="w-full px-4 py-2.5 rounded-2xl bg-brand-surface border border-brand-border text-sm outline-none focus:bg-white focus:border-brand-raspberry"
+                />
+                <textarea
+                  required
+                  rows="4"
+                  placeholder="მოგვწერეთ დეტალები, რაც ამ საქმეს უკავშირდება..."
+                  class="w-full px-4 py-2.5 rounded-2xl bg-brand-surface border border-brand-border text-sm outline-none focus:bg-white focus:border-brand-raspberry"
+                ></textarea>
+                <button
+                  type="submit"
+                  class="w-full py-3 rounded-2xl bg-gradient-to-r from-brand-orange to-brand-raspberry hover:opacity-95 text-white font-semibold text-sm transition-opacity shadow-sm"
+                >
+                  შეტყობინების გაგზავნა ადმინისტრატორთან
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Related Cases Section -->
+        ${relatedCases.length > 0 ? `
+          <div class="pt-4 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base sm:text-lg font-bold text-brand-ink">მსგავსი განაცხადები (იგივე რეგიონი ან პერიოდი)</h2>
+              <button onclick="backToListings()" class="text-xs font-semibold text-brand-orange hover:underline">ყველას ნახვა →</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              ${relatedCases.map(createCardHTML).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function handleSafeContactSubmit(event, caseId) {
+      event.preventDefault();
+      event.target.reset();
+      showToast(`შეტყობინება საქმეზე #${caseId} წარმატებით გაეგზავნა ადმინისტრატორს!`);
+    }
+
+    // =========================================================================
+    // 6. STEP-BY-STEP DOCKED CHATBOT ASSISTANT WITH MULTI-PHOTO UPLOAD
+    // =========================================================================
+    let chatStep = 0;
+    let draftListing = {
+      status: '',
+      badgeText: '',
+      birthYear: '',
+      birthDateFull: '',
+      decade: '1990',
+      region: '',
+      city: '',
+      hospital: '',
+      gender: '',
+      story: '',
+      photos: [],
+      contactPrivate: ''
+    };
+
+    const chatFlowSteps = [
+      {
+        progress: 12,
+        botText: 'გამარჯობა! მე ვარ <strong>ვეძებ ასისტენტი</strong>. დაგეხმარებით განცხადების შედგენაში. პირველ რიგში მითხარით — <strong>ვის ეძებთ?</strong>',
+        quickReplies: [
+          'ბიოლოგიურ მშობელს',
+          'გაშვილებულ შვილს',
+          'დედმამიშვილს'
+        ]
+      },
+      {
+        progress: 24,
+        botText: 'რომელია <strong>დაბადების წელი ან ზუსტი თარიღი</strong>? (მაგ: <em>1994 წლის 15 მაისი</em> ან აირჩიეთ წელი):',
+        quickReplies: ['1975', '1985', '1993', '2001']
+      },
+      {
+        progress: 36,
+        botText: 'მიუთითეთ <strong>რეგიონი და ქალაქი</strong> (მაგ: <em>თბილისი</em> ან <em>იმერეთი, ქუთაისი</em>):',
+        quickReplies: ['თბილისი', 'იმერეთი, ქუთაისი', 'აჭარა, ბათუმი', 'კახეთი, თელავი', 'სამეგრელო, ზუგდიდი']
+      },
+      {
+        progress: 48,
+        botText: 'რომელ <strong>სამშობიარო სახლში ან დაწესებულებაში</strong> მოხდა ეს? (თუ არ იცით, დააჭირეთ „უცნობია“):',
+        quickReplies: ['მე-2 სამშობიარო', 'პირველი სამშობიარო', 'ცენტრალური სამშობიარო', 'უცნობია']
+      },
+      {
+        progress: 60,
+        botText: 'მიუთითეთ <strong>სქესი</strong>:',
+        quickReplies: ['მდედრობითი', 'მამრობითი']
+      },
+      {
+        progress: 72,
+        botText: 'ახლა თავისუფლად <strong>მოგვიყევით თქვენი ისტორია</strong> — ყველა დეტალი, რაც გახსოვთ. შეგიძლიათ გამოიყენოთ მიკროფონის ღილაკიც.',
+        quickReplies: []
+      },
+      {
+        progress: 85,
+        botText: 'ახლა შეგიძლიათ ატვირთოთ <strong>ფოტოები (რამდენიმე ფოტო შეზღუდვის გარეშე)</strong> — მაგალითად ბავშვობის, ახლანდელი ან დოკუმენტის ფოტო:',
+        quickReplies: ['📷 ფოტოების არჩევა', 'ფოტოს გარეშე გაგრძელება']
+      },
+      {
+        progress: 94,
+        botText: 'ბოლო ნაბიჯი: მოგვწერეთ თქვენი <strong>სახელი და ტელეფონის ნომერი</strong>. ნომერი საიტზე არ გამოქვეყნდება — მხოლოდ მოდერატორი დაგიკავშირდებათ.',
+        quickReplies: []
+      }
+    ];
+
+    function detectRegion(inputText) {
+      const text = inputText.toLowerCase();
+      if (text.includes('თბილის')) return 'თბილისი';
+      if (text.includes('ქუთაის') || text.includes('იმერეთ') || text.includes('ზესტაფონ') || text.includes('სამტრედი')) return 'იმერეთი';
+      if (text.includes('ბათუმ') || text.includes('აჭარ') || text.includes('ქობულეთ')) return 'აჭარა';
+      if (text.includes('თელავ') || text.includes('კახეთ') || text.includes('გურჯაან') || text.includes('საგარეჯო')) return 'კახეთი';
+      if (text.includes('ზუგდიდ') || text.includes('სამეგრელო') || text.includes('ფოთ') || text.includes('სენაკ')) return 'სამეგრელო-ზემო სვანეთი';
+      if (text.includes('რუსთავ') || text.includes('ქვემო ქართლ') || text.includes('მარნეულ') || text.includes('ბოლნის')) return 'ქვემო ქართლი';
+      if (text.includes('გორ') || text.includes('შიდა ქართლ') || text.includes('ხაშურ') || text.includes('კასპ')) return 'შიდა ქართლი';
+      if (text.includes('ოზურგეთ') || text.includes('გურია') || text.includes('ლანჩხუთ')) return 'გურია';
+      if (text.includes('ახალციხ') || text.includes('სამცხე') || text.includes('ბორჯომ')) return 'სამცხე-ჯავახეთი';
+      if (text.includes('მცხეთ') || text.includes('დუშეთ')) return 'მცხეთა-მთიანეთი';
+      if (text.includes('ამბროლაურ') || text.includes('რაჭა')) return 'რაჭა-ლეჩხუმი';
+      if (text.includes('სოხუმ') || text.includes('აფხაზეთ') || text.includes('გაგრ')) return 'აფხაზეთი';
+      return inputText.split(',')[0].trim() || 'თბილისი';
+    }
+
+    function openChatbot() {
+      const widget = document.getElementById('chatbot-widget');
+      const launcher = document.getElementById('chatbot-launcher-btn');
+      if (launcher) launcher.classList.add('hidden');
+      if (widget) widget.classList.remove('hidden');
+
+      if (document.getElementById('chat-messages').children.length === 0) {
+        renderBotStep(0);
+      }
+    }
+
+    function closeChatbot() {
+      const widget = document.getElementById('chatbot-widget');
+      const launcher = document.getElementById('chatbot-launcher-btn');
+      if (widget) widget.classList.add('hidden');
+      if (launcher) launcher.classList.remove('hidden');
+    }
+
+    function resetChat() {
+      chatStep = 0;
+      draftListing = {
+        status: '',
+        badgeText: '',
+        birthYear: '',
+        birthDateFull: '',
+        decade: '1990',
+        region: '',
+        city: '',
+        hospital: '',
+        gender: '',
+        story: '',
+        photos: [],
+        contactPrivate: ''
+      };
+      document.getElementById('chat-messages').innerHTML = '';
+      document.getElementById('chat-input-area').classList.remove('hidden');
+      renderBotStep(0);
+    }
+
+    function renderBotStep(stepIdx) {
+      const step = chatFlowSteps[stepIdx];
+      if (!step) return;
+
+      document.getElementById('chat-progress').style.width = step.progress + '%';
+      const container = document.getElementById('chat-messages');
+
+      container.insertAdjacentHTML('beforeend', `
+        <div class="flex items-start gap-2.5 chat-bubble-enter">
+          <div class="w-8 h-8 rounded-2xl bg-gradient-to-br from-brand-orange to-brand-raspberry text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+            ვ
+          </div>
+          <div class="bg-brand-peach text-brand-ink px-3.5 py-2.5 rounded-2xl rounded-tl-sm text-xs sm:text-sm leading-relaxed max-w-[85%] border border-orange-200/60">
+            ${step.botText}
+          </div>
+        </div>
+      `);
+      container.scrollTop = container.scrollHeight;
+
+      const quickContainer = document.getElementById('chat-quick-actions');
+      quickContainer.innerHTML = step.quickReplies.map(reply => {
+        if (reply.includes('ფოტოების არჩევა')) {
+          return `
+            <button type="button" onclick="document.getElementById('chat-photo-input').click()" class="px-3 py-1.5 rounded-full bg-brand-orange text-white text-xs font-semibold hover:bg-brand-orangeHover transition-colors">
+              ${reply}
+            </button>
+          `;
+        }
+        return `
+          <button type="button" onclick="processUserAnswer('${reply.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-full bg-white hover:bg-brand-raspberry hover:text-white text-brand-ink border border-brand-border hover:border-brand-raspberry text-xs font-semibold transition-colors">
+            ${reply}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function appendUserMessage(text, imageSrcList = []) {
+      const container = document.getElementById('chat-messages');
+      const imgsHTML = imageSrcList.length > 0
+        ? `<div class="grid grid-cols-2 gap-1.5 mb-1.5">
+            ${imageSrcList.map(src => `<img src="${src}" alt="ატვირთული ფოტო" class="w-full h-20 object-cover rounded-xl border border-white/30" />`).join('')}
+           </div>`
+        : '';
+
+      container.insertAdjacentHTML('beforeend', `
+        <div class="flex justify-end chat-bubble-enter">
+          <div class="bg-gradient-to-r from-brand-orange to-brand-raspberry text-white px-3.5 py-2.5 rounded-2xl rounded-tr-sm text-xs sm:text-sm max-w-[82%] shadow-xs">
+            ${imgsHTML}
+            <p>${text}</p>
+          </div>
+        </div>
+      `);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function handleChatTextSubmit(event) {
+      event.preventDefault();
+      const input = document.getElementById('chat-text-input');
+      const value = input.value.trim();
+      if (!value) return;
+      input.value = '';
+      processUserAnswer(value);
+    }
+
+    // Multi-file batch photo uploader (no 1-photo limit)
+    function handlePhotoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+
+      let loadedCount = 0;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          draftListing.photos.push(e.target.result);
+          loadedCount++;
+          if (loadedCount === files.length) {
+            event.target.value = '';
+            renderMultiPhotoManagerBubble();
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function removeDraftPhoto(index) {
+      draftListing.photos.splice(index, 1);
+      renderMultiPhotoManagerBubble();
+    }
+
+    function renderMultiPhotoManagerBubble() {
+      const container = document.getElementById('chat-messages');
+      const existingManager = document.getElementById('chat-photo-manager-bubble');
+      if (existingManager) existingManager.remove();
+
+      const count = draftListing.photos.length;
+      const thumbsHTML = count > 0
+        ? `<div class="grid grid-cols-3 gap-2 my-2">
+            ${draftListing.photos.map((src, idx) => `
+              <div class="relative group rounded-xl overflow-hidden border border-brand-border bg-white h-16">
+                <img src="${src}" alt="ფოტო ${idx + 1}" class="w-full h-full object-cover" />
+                <button
+                  type="button"
+                  onclick="removeDraftPhoto(${idx})"
+                  title="ფოტოს წაშლა"
+                  class="absolute top-1 right-1 w-5 h-5 rounded-full bg-brand-ink/80 hover:bg-brand-raspberry text-white text-[11px] font-bold flex items-center justify-center"
+                >
+                  ×
+                </button>
+              </div>
+            `).join('')}
+           </div>`
+        : `<p class="text-[11px] text-brand-muted my-1">ფოტოები წაიშალა. შეგიძლიათ ატვირთოთ თავიდან ან გააგრძელოთ.</p>`;
+
+      container.insertAdjacentHTML('beforeend', `
+        <div id="chat-photo-manager-bubble" class="flex items-start gap-2.5 chat-bubble-enter">
+          <div class="w-8 h-8 rounded-2xl bg-brand-orange text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">ვ</div>
+          <div class="bg-brand-peach text-brand-ink p-3 rounded-2xl rounded-tl-sm text-xs max-w-[88%] border border-orange-200/60 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-brand-ink">ატვირთულია ${count} ფოტო</span>
+              <button
+                type="button"
+                onclick="document.getElementById('chat-photo-input').click()"
+                class="px-2.5 py-1 rounded-full bg-white hover:bg-brand-orange text-brand-orange hover:text-white border border-orange-200 text-[11px] font-semibold transition-colors"
+              >
+                + კიდევ დამატება
+              </button>
+            </div>
+            ${thumbsHTML}
+            <button
+              type="button"
+              onclick="finishMultiPhotoStep()"
+              class="w-full py-2 rounded-xl bg-gradient-to-r from-brand-orange to-brand-raspberry text-white font-semibold text-xs hover:opacity-95 transition-opacity"
+            >
+              დასრულება და გაგრძელება →
+            </button>
+          </div>
+        </div>
+      `);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function finishMultiPhotoStep() {
+      const existingManager = document.getElementById('chat-photo-manager-bubble');
+      if (existingManager) existingManager.remove();
+
+      document.getElementById('chat-quick-actions').innerHTML = '';
+      if (draftListing.photos.length > 0) {
+        appendUserMessage(`ატვირთულია ${draftListing.photos.length} ფოტო`, draftListing.photos);
+      } else {
+        appendUserMessage('ფოტოს გარეშე გაგრძელება');
+      }
+
+      if (chatStep <= 6) {
+        chatStep = 7;
+        renderBotStep(7);
+      }
+    }
+
+    function simulateVoiceInput() {
+      const btn = document.getElementById('voice-helper-btn');
+      const input = document.getElementById('chat-text-input');
+      btn.classList.add('bg-brand-raspberryLight', 'text-brand-raspberry', 'animate-pulse');
+      showToast('ხმოვანი ჩაწერა გააქტიურდა...');
+
+      setTimeout(() => {
+        btn.classList.remove('bg-brand-raspberryLight', 'text-brand-raspberry', 'animate-pulse');
+        if (chatStep === 5) {
+          input.value = 'დავიბადე 1993 წლის ოქტომბერში. ვეძებ ბიოლოგიურ დედას და ნათესავებს, რომ გავიგო ჩემი წარმომავლობა.';
+        } else if (chatStep === 7) {
+          input.value = 'ნინო • 599 45 67 89';
+        } else {
+          input.value = '1994 წლის მაისი, თბილისი';
+        }
+        input.focus();
+      }, 1000);
+    }
+
+    function processUserAnswer(answer) {
+      document.getElementById('chat-quick-actions').innerHTML = '';
+      appendUserMessage(answer);
+
+      if (chatStep === 0) {
+        if (answer.includes('მშობელ')) {
+          draftListing.status = 'ეძებს ბიოლოგიურ მშობელს';
+          draftListing.badgeText = 'ეძებს ბიოლოგიურ მშობელს';
+        } else if (answer.includes('შვილ')) {
+          draftListing.status = 'ეძებს გაშვილებულ შვილს';
+          draftListing.badgeText = 'ეძებს გაშვილებულ შვილს';
+        } else {
+          draftListing.status = 'ეძებს დედმამიშვილს';
+          draftListing.badgeText = 'ეძებს დედმამიშვილს';
+        }
+        chatStep = 1;
+        renderBotStep(1);
+      } else if (chatStep === 1) {
+        const yearMatch = answer.match(/\d{4}/);
+        const year = yearMatch ? parseInt(yearMatch[0], 10) : 1995;
+        draftListing.birthYear = year;
+        draftListing.birthDateFull = answer.includes('წ') ? answer : `${answer} წ.`;
+        if (year < 1980) draftListing.decade = '1970';
+        else if (year < 1990) draftListing.decade = '1980';
+        else if (year < 2000) draftListing.decade = '1990';
+        else draftListing.decade = '2000';
+
+        chatStep = 2;
+        renderBotStep(2);
+      } else if (chatStep === 2) {
+        draftListing.region = detectRegion(answer);
+        const parts = answer.split(',');
+        draftListing.city = parts.length > 1 ? parts[1].trim() : answer.trim();
+        chatStep = 3;
+        renderBotStep(3);
+      } else if (chatStep === 3) {
+        draftListing.hospital = answer === 'უცნობია' ? 'სამშობიარო დაუზუსტებელია' : answer;
+        chatStep = 4;
+        renderBotStep(4);
+      } else if (chatStep === 4) {
+        draftListing.gender = answer.includes('მამრ') ? 'მამრობითი' : 'მდედრობითი';
+        chatStep = 5;
+        renderBotStep(5);
+      } else if (chatStep === 5) {
+        draftListing.story = answer;
+        chatStep = 6;
+        renderBotStep(6);
+      } else if (chatStep === 6) {
+        const existingManager = document.getElementById('chat-photo-manager-bubble');
+        if (existingManager) existingManager.remove();
+
+        if (draftListing.photos.length === 0) {
+          const isRasp = draftListing.status !== 'ეძებს გაშვილებულ შვილს';
+          draftListing.photos = [
+            getPortraitSVG(
+              draftListing.gender || 'მდედრობითი',
+              isRasp ? '#E11D48' : '#F26419',
+              isRasp ? '#FFF1F5' : '#FFF3E8'
+            )
+          ];
+        }
+        chatStep = 7;
+        renderBotStep(7);
+      } else if (chatStep === 7) {
+        draftListing.contactPrivate = answer;
+        if (draftListing.photos.length === 0) {
+          const isRasp = draftListing.status !== 'ეძებს გაშვილებულ შვილს';
+          draftListing.photos = [
+            getPortraitSVG(
+              draftListing.gender || 'მდედრობითი',
+              isRasp ? '#E11D48' : '#F26419',
+              isRasp ? '#FFF1F5' : '#FFF3E8'
+            )
+          ];
+        }
+        chatStep = 8;
+        showSummaryPreview();
+      }
+    }
+
+    function showSummaryPreview() {
+      document.getElementById('chat-progress').style.width = '100%';
+      document.getElementById('chat-input-area').classList.add('hidden');
+
+      const title = `${draftListing.badgeText} — ${draftListing.birthYear} წ., ${draftListing.region}`;
+      const container = document.getElementById('chat-messages');
+      const photos = draftListing.photos;
+
+      const photosPreviewHTML = photos.length === 1
+        ? `<img src="${photos[0]}" class="w-full h-28 object-cover" />`
+        : `<div class="grid grid-cols-2 gap-1 bg-brand-surface p-1">
+            ${photos.slice(0, 4).map(src => `<img src="${src}" class="w-full h-20 object-cover rounded-lg" />`).join('')}
+           </div>`;
+
+      container.insertAdjacentHTML('beforeend', `
+        <div class="flex items-start gap-2.5 chat-bubble-enter">
+          <div class="w-8 h-8 rounded-2xl bg-brand-orange text-white flex items-center justify-center text-xs font-bold shrink-0 mt-1">ვ</div>
+          <div class="bg-brand-peach text-brand-ink p-3.5 rounded-2xl rounded-tl-sm text-xs sm:text-sm max-w-[90%] space-y-2.5 border border-orange-200/60">
+            <p class="font-semibold">აი, როგორ გამოჩნდება თქვენი განაცხადი (${photos.length} ფოტო):</p>
+            <div class="bg-white rounded-2xl overflow-hidden border border-brand-border">
+              ${photosPreviewHTML}
+              <div class="p-3 space-y-2">
+                <span class="inline-block px-2.5 py-0.5 rounded-full ${getBadgeStyle(draftListing.status)} text-[10px] font-semibold">${draftListing.badgeText}</span>
+                <h4 class="font-bold text-xs sm:text-sm text-brand-ink">${title}</h4>
+                <div class="grid grid-cols-2 gap-1.5 p-2 rounded-xl bg-brand-surface text-[11px]">
+                  <div><span class="text-brand-muted block text-[9px]">თარიღი</span><strong>${draftListing.birthDateFull}</strong></div>
+                  <div><span class="text-brand-muted block text-[9px]">რეგიონი</span><strong>${draftListing.region} (${draftListing.city})</strong></div>
+                  <div><span class="text-brand-muted block text-[9px]">სამშობიარო</span><strong>${draftListing.hospital}</strong></div>
+                  <div><span class="text-brand-muted block text-[9px]">სქესი / ფოტო</span><strong>${draftListing.gender} • ${photos.length} ფოტო</strong></div>
+                </div>
+                <p class="text-xs text-brand-ink/85 line-clamp-3">${draftListing.story}</p>
+                <p class="text-[10px] text-brand-muted pt-0.5">პირადი კონტაქტი (დაფარულია): ${draftListing.contactPrivate}</p>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <button onclick="submitDraftListing()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-brand-orange to-brand-raspberry hover:opacity-95 text-white font-semibold text-xs transition-opacity">
+                დადასტურება და გაგზავნა
+              </button>
+              <button onclick="resetChat()" class="w-full py-1.5 rounded-2xl bg-white text-brand-muted hover:text-brand-ink text-xs font-medium border border-brand-border">
+                თავიდან შევსება
+              </button>
+            </div>
+          </div>
+        </div>
+      `);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function submitDraftListing() {
+      const newId = 'VZ-' + (1085 + pendingListings.length + publishedListings.length);
+      const newItem = {
+        id: newId,
+        status: draftListing.status,
+        badgeText: draftListing.badgeText,
+        birthYear: draftListing.birthYear,
+        birthDateFull: draftListing.birthDateFull || `${draftListing.birthYear} წ.`,
+        decade: draftListing.decade,
+        region: draftListing.region || 'თბილისი',
+        city: draftListing.city,
+        hospital: draftListing.hospital,
+        gender: draftListing.gender || 'მდედრობითი',
+        publishedAt: '29 ნოემბერი, 2026',
+        title: `${draftListing.badgeText} — ${draftListing.birthYear} წ., ${draftListing.region}`,
+        story: draftListing.story,
+        photos: [...draftListing.photos],
+        contactPrivate: draftListing.contactPrivate
+      };
+
+      pendingListings.unshift(newItem);
+      updatePendingBadge();
+      closeChatbot();
+      resetChat();
+      showToast(`განაცხადი #${newId} (${newItem.photos.length} ფოტო) გაიგზავნა მოდერაციაზე!`);
+    }
+
+    // =========================================================================
+    // 7. DEMO PRE-MODERATION ADMIN PANEL
+    // =========================================================================
+    function updatePendingBadge() {
+      const badge = document.getElementById('pending-badge');
+      badge.textContent = pendingListings.length;
+    }
+
+    function openAdminModal() {
+      renderAdminPendingList();
+      document.getElementById('admin-modal').classList.remove('hidden');
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-modal').classList.add('hidden');
+    }
+
+    function renderAdminPendingList() {
+      const container = document.getElementById('admin-pending-list');
+      if (pendingListings.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl border border-brand-border p-10 text-center space-y-2">
+            <p class="text-sm font-bold text-brand-ink">მოლოდინის რეჟიმში განაცხადები არ არის</p>
+            <p class="text-xs text-brand-muted">ყველა შემოსული განაცხადი უკვე გადამოწმებულია.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = pendingListings.map(item => {
+        const photos = (item.photos && item.photos.length) ? item.photos : [getPortraitSVG(item.gender)];
+        return `
+          <div class="bg-white rounded-3xl border border-brand-border p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-start">
+            <div class="w-full sm:w-36 shrink-0 space-y-1.5">
+              <img src="${photos[0]}" alt="${item.title}" class="w-full h-28 rounded-2xl object-cover border border-brand-border" />
+              ${photos.length > 1 ? `
+                <div class="flex gap-1 overflow-x-auto">
+                  ${photos.slice(1).map(p => `<img src="${p}" class="w-10 h-10 rounded-lg object-cover border border-brand-border shrink-0" />`).join('')}
+                </div>
+              ` : ''}
+            </div>
+            <div class="flex-1 min-w-0 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full ${getBadgeStyle(item.status)} text-[11px] font-semibold">
+                  ${item.badgeText} • #${item.id} (${photos.length} ფოტო)
+                </span>
+                <span class="text-xs font-semibold text-brand-raspberry bg-brand-raspberryLight px-2.5 py-0.5 rounded-full">
+                  კონტაქტი: ${item.contactPrivate || 'მითითებულია'}
+                </span>
+              </div>
+              <h3 class="text-sm sm:text-base font-bold text-brand-ink">${item.title}</h3>
+              <div class="text-xs text-brand-muted flex flex-wrap gap-x-4 gap-y-1">
+                <span><strong>თარიღი:</strong> ${item.birthDateFull}</span>
+                <span><strong>რეგიონი:</strong> ${item.region} (${item.city})</span>
+                <span><strong>სამშობიარო:</strong> ${item.hospital}</span>
+                <span><strong>სქესი:</strong> ${item.gender}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-brand-ink/85 leading-relaxed bg-brand-surface p-3 rounded-2xl">
+                ${item.story}
+              </p>
+              <div class="pt-1 flex items-center gap-2.5">
+                <button
+                  onclick="approvePendingListing('${item.id}')"
+                  class="px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors"
+                >
+                  ✓ დადასტურება და გამოქვეყნება
+                </button>
+                <button
+                  onclick="rejectPendingListing('${item.id}')"
+                  class="px-4 py-2 rounded-2xl bg-brand-surface hover:bg-rose-100 text-brand-muted hover:text-brand-raspberry text-xs font-semibold transition-colors"
+                >
+                  უარყოფა
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function approvePendingListing(id) {
+      const idx = pendingListings.findIndex(x => x.id === id);
+      if (idx === -1) return;
+
+      const [approvedItem] = pendingListings.splice(idx, 1);
+      publishedListings.unshift(approvedItem);
+
+      updatePendingBadge();
+      renderAdminPendingList();
+      applyFilters();
+      showToast(`განაცხადი #${approvedItem.id} დადასტურდა და გამოქვეყნდა მთავარ გვერდზე!`);
+    }
+
+    function rejectPendingListing(id) {
+      const idx = pendingListings.findIndex(x => x.id === id);
+      if (idx === -1) return;
+
+      pendingListings.splice(idx, 1);
+      updatePendingBadge();
+      renderAdminPendingList();
+      showToast(`განაცხადი #${id} წაიშალა მოლოდინის სიიდან.`);
+    }
+
+    // =========================================================================
+    // 8. TOAST NOTIFICATION & INITIALIZATION
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      banner.textContent = message;
+      banner.classList.remove('hidden');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3600);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderTopAdSlot();
+      updatePendingBadge();
+      applyFilters();
+
+      const hash = window.location.hash;
+      if (hash && hash.startsWith('#case-')) {
+        const caseId = hash.replace('#case-', '');
+        if (publishedListings.some(x => x.id === caseId)) {
+          openFullCasePage(caseId, false);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
